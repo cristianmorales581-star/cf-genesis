@@ -16,32 +16,9 @@ import { logAudit } from "@/lib/audit";
 import EmisionEditDialog, { type EditableEmision } from "@/components/EmisionEditDialog";
 import { buildPaqueteZipBlob, buildVectorRow, downloadBlob } from "@/lib/paqueteZip";
 import { buildVectorXlsx } from "@/lib/vectorXlsx";
+import { buildEmisionesCsv, calcDerechoRegistroBs, calcDerechoRegistroUsd, type CsvFormat, type EmisionCsvRow } from "@/lib/emisionesCsv";
 
-const DERECHO_REGISTRO_RATE_DEFAULT = 0.001; // 0.1%
-const DERECHO_REGISTRO_RATE_14D = 0.00078;   // 0.078%
-
-function getDerechoRegistroRate(dias: number) {
-  return dias === 14 ? DERECHO_REGISTRO_RATE_14D : DERECHO_REGISTRO_RATE_DEFAULT;
-}
-
-const calcDerechoRegistroUsd = (montoEfectivoUsd: number, dias: number) => {
-  const rate = getDerechoRegistroRate(dias);
-  return Number(montoEfectivoUsd) * rate;
-};
-const calcDerechoRegistroBs = (montoEfectivoUsd: number, dias: number, tasa: number) =>
-  calcDerechoRegistroUsd(montoEfectivoUsd, dias) * Number(tasa);
-
-interface Row {
-  id: string; simbolo_cfb: string; valor_nominal_usd: number; precio: number;
-  fecha_emision: string; fecha_vencimiento: string; estado: string;
-  rendimiento_anualizado: number; monto_efectivo_usd: number;
-  tasa_cambio_bs_usd: number; dias_colocados: number;
-  programa_id?: string | null; cedente_id?: string | null; financista_id?: string | null;
-  cantidad_ordenes_compra?: number | null;
-  programas?: { codigo_pcfb: string; cedentes?: { razon_social: string; rif: string; codigo_cliente?: string | null } } | null;
-  cedentes?: { razon_social: string; rif: string; codigo_cliente?: string | null } | null;
-  financistas?: { razon_social: string; rif: string } | null;
-}
+type Row = EmisionCsvRow;
 
 const cedenteDe = (r: Row) => r.programas?.cedentes ?? r.cedentes ?? null;
 const programaDe = (r: Row) => r.programas?.codigo_pcfb ?? "N/A";
@@ -70,61 +47,8 @@ const INITIAL_FILTERS = {
   vnMax: "",
 };
 
-type CsvFormat = "es" | "us";
-
-/** Escapa SIEMPRE entre comillas: evita que Excel rompa filas por comas/;/saltos de línea. */
-function csvEscape(v: unknown): string {
-  if (v === null || v === undefined) return '""';
-  return `"${String(v).replace(/"/g, '""')}"`;
-}
-
-/** Número plano, sin separador de miles, con el decimal que espera Excel según el formato. */
-function csvNum(n: number | null | undefined, fmt: CsvFormat, decimals = 4): string {
-  const v = Number(n);
-  if (!isFinite(v)) return "";
-  const s = v.toFixed(decimals);
-  return fmt === "es" ? s.replace(".", ",") : s;
-}
-
 function downloadCSV(filename: string, rows: Row[], fmt: CsvFormat) {
-  const sep = fmt === "es" ? ";" : ",";
-  const header = [
-    "Simbolo CFB", "Programa", "Cedente", "RIF Cedente", "Código Cliente Cedente", "Financista", "RIF Financista",
-    "Valor Nominal USD", "Monto SIBE", "Monto Efectivo USD", "Precio",
-    "Rendimiento Anualizado", "Fecha Emisión", "Fecha Vencimiento", "Estado",
-    "Tasa BCV Emisión", "Tasa Derecho Registro %", "Derecho de Registro USD", "Derecho de Registro Bs",
-  ];
-  // Nota: NO se emite la directiva "sep=" porque hace que Excel ignore el BOM UTF-8
-  // y decodifique el archivo como ANSI (ej: "CorporaciÃ³n" en vez de "Corporación").
-  const lines = [header.map(csvEscape).join(sep)];
-  for (const r of rows) {
-    const drUsd = calcDerechoRegistroUsd(Number(r.monto_efectivo_usd), r.dias_colocados);
-    const drBs = calcDerechoRegistroBs(Number(r.monto_efectivo_usd), r.dias_colocados, Number(r.tasa_cambio_bs_usd));
-    const drRate = getDerechoRegistroRate(r.dias_colocados) * 100;
-    const montoSibe = Math.round(Number(r.valor_nominal_usd));
-    lines.push([
-      r.simbolo_cfb,
-      programaDe(r),
-      cedenteDe(r)?.razon_social ?? "",
-      cedenteDe(r)?.rif ?? "",
-      cedenteDe(r)?.codigo_cliente ?? "",
-      r.financistas?.razon_social ?? "SIN FINANCISTA",
-      r.financistas?.rif ?? "",
-      csvNum(r.valor_nominal_usd, fmt),
-      csvNum(montoSibe, fmt, 0),
-      csvNum(r.monto_efectivo_usd, fmt),
-      csvNum(r.precio, fmt),
-      csvNum(r.rendimiento_anualizado, fmt),
-      r.fecha_emision,
-      r.fecha_vencimiento,
-      r.estado,
-      csvNum(r.tasa_cambio_bs_usd, fmt),
-      csvNum(drRate, fmt),
-      csvNum(drUsd, fmt),
-      csvNum(drBs, fmt),
-    ].map(csvEscape).join(sep));
-  }
-  const blob = new Blob(["\uFEFF" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob([buildEmisionesCsv(rows, fmt)], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
