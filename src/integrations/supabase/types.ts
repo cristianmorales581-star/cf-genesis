@@ -25,6 +25,7 @@ export type Database = {
           user_email: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -61,6 +62,7 @@ export type Database = {
           rif: string
           tipo: Database["public"]["Enums"]["tipo_financista"]
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cargo?: string | null
@@ -103,6 +105,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_confirmacion"]
           valor_efectivo_bs: number
         }
+        ComputedFields: never
         Insert: {
           contraparte_razon_social: string
           created_at?: string
@@ -146,6 +149,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           estado?: string
           fecha_emision: string
@@ -184,6 +188,7 @@ export type Database = {
           valor_efectivo_bs: number
           valor_nominal_usd: number
         }
+        ComputedFields: never
         Insert: {
           cantidad_ordenes_compra?: number
           cedente_id?: string | null
@@ -269,6 +274,7 @@ export type Database = {
           rif: string | null
           tipo: Database["public"]["Enums"]["tipo_financista"]
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cargo?: string | null
@@ -306,6 +312,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -330,6 +337,7 @@ export type Database = {
           id: string
           programa_id: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -374,6 +382,7 @@ export type Database = {
           plazo_cuotas_dias: number
           plazo_ejecucion_dias: number
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cedente_id: string
@@ -420,6 +429,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           section: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -439,6 +449,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -465,13 +476,19 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_authenticated_user: { Args: never; Returns: boolean }
-      next_simbolo_cfb: { Args: never; Returns: string }
+      is_authenticated_user: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      next_simbolo_cfb: { Args: Record<PropertyKey, never>; Returns: string }
       next_simbolo_for_programa: {
         Args: { _programa_id: string }
         Returns: string
       }
-      refresh_programas_estado: { Args: never; Returns: number }
+      refresh_programas_estado: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "operador" | "backoffice"
